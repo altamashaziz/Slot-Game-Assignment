@@ -1,0 +1,62 @@
+using System;
+using UnityEngine;
+
+public class ReelSides : MonoBehaviour
+{
+    [SerializeField] private Transform reel;
+    [SerializeField] private float startSpeed = 25f;
+    [SerializeField] private int targetLoops = 30;
+    [SerializeField] private int slowLoops = 26;
+
+    private float moveSpeed;
+    private int elapsedLoops;
+    private float resultIndex;
+    private bool isSpinning;
+    private Action onSpinComplete;
+
+    void Start()
+    {
+        if (reel == null) reel = transform;
+    }
+
+    public void StartSpin(Action onComplete)
+    {
+        onSpinComplete = onComplete;
+        elapsedLoops = 0;
+        moveSpeed = startSpeed;
+        resultIndex = UnityEngine.Random.Range(0, 4) * 1.5f;
+        isSpinning = true;
+    }
+
+    void Update()
+    {
+        if (!isSpinning) return;
+
+        if (elapsedLoops <= 4) moveSpeed = 5f;
+        else if (elapsedLoops >= slowLoops) moveSpeed = 4f;
+        else moveSpeed = startSpeed;
+
+        Vector3 position = reel.position;
+
+        if (elapsedLoops >= targetLoops && Mathf.Abs(reel.position.y - resultIndex) < 0.2f)
+        {
+            reel.position = new Vector3(position.x, resultIndex, position.z);
+            moveSpeed = 0f;
+            isSpinning = false;
+
+            Action callback = onSpinComplete;
+            onSpinComplete = null;
+            callback?.Invoke();
+            return;
+        }
+
+        float deltaY = moveSpeed * Time.deltaTime;
+        reel.position = new Vector3(position.x, position.y - deltaY, position.z);
+
+        if (reel.position.y <= -1.5f)
+        {
+            reel.position = new Vector3(position.x, 4.5f, position.z);
+            elapsedLoops += 1;
+        }
+    }
+}
