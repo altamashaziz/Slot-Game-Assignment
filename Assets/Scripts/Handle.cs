@@ -1,7 +1,6 @@
 using System.Collections;
-using System.Reflection;
-using System.Runtime.InteropServices.WindowsRuntime;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class SlotHandle : MonoBehaviour
 {
@@ -11,6 +10,13 @@ public class SlotHandle : MonoBehaviour
     [Header("Currency")]
     [SerializeField] private CurrencyWallet wallet;
     [SerializeField] private int spinCost = 10;
+
+    [Header("Bet UI")]
+    [SerializeField] private Button bet10Button;
+    [SerializeField] private Button bet50Button;
+    [SerializeField] private Button bet100Button;
+    [SerializeField] private Color selectedColor = new Color(0.35f, 0.55f, 1f, 1f);
+    [SerializeField] private Color normalColor = Color.white;
 
     [Header("Handle Visuals")]
     [SerializeField] private SpriteRenderer handleRenderer;
@@ -32,11 +38,26 @@ public class SlotHandle : MonoBehaviour
 
         if (wallet == null)
             wallet = FindAnyObjectByType<CurrencyWallet>();
+
+        if (bet10Button != null) bet10Button.onClick.AddListener(() => SetBet(10));
+        if (bet50Button != null) bet50Button.onClick.AddListener(() => SetBet(50));
+        if (bet100Button != null) bet100Button.onClick.AddListener(() => SetBet(100));
+
+        SetBet(10);
     }
 
     private void OnMouseDown()
     {
         PullHandle();
+    }
+
+    public void SetBet(int amount)
+    {
+        if (!canPull) return;
+        if (amount != 10 && amount != 50 && amount != 100) return;
+
+        spinCost = amount;
+        RefreshBetButtons();
     }
 
     public void PullHandle()
@@ -54,6 +75,7 @@ public class SlotHandle : MonoBehaviour
 
         canPull = false;
         remainingReels = totalReels;
+        RefreshBetButtons();
 
         if (handleAnimRoutine != null)
             StopCoroutine(handleAnimRoutine);
@@ -101,6 +123,7 @@ public class SlotHandle : MonoBehaviour
             remainingReels = 0;
             CheckWin();
             canPull = true;
+            RefreshBetButtons();
         }
     }
 
@@ -116,7 +139,7 @@ public class SlotHandle : MonoBehaviour
 
         if (left == middle && middle == right)
         {
-            int payout = (SlotSymbol)left switch
+            int basePayout = (SlotSymbol)left switch
             {
                 SlotSymbol.Seven => 100,
                 SlotSymbol.TripleBar => 50,
@@ -125,9 +148,30 @@ public class SlotHandle : MonoBehaviour
                 _ => 0
             };
 
+            float multiplier = spinCost / 10f;
+            int payout = Mathf.RoundToInt(basePayout * multiplier);
+
             if (payout > 0)
                 wallet?.AddCoins(payout);
         }
+    }
+
+    private void RefreshBetButtons()
+    {
+        UpdateBetButton(bet10Button, 10);
+        UpdateBetButton(bet50Button, 50);
+        UpdateBetButton(bet100Button, 100);
+    }
+
+    private void UpdateBetButton(Button button, int amount)
+    {
+        if (button == null) return;
+
+        bool isSelected = spinCost == amount;
+        button.interactable = canPull && !isSelected;
+
+        if (button.targetGraphic != null)
+            button.targetGraphic.color = isSelected ? selectedColor : normalColor;
     }
 
     public enum SlotSymbol
@@ -137,5 +181,4 @@ public class SlotHandle : MonoBehaviour
         Bell = 2,
         TripleBar = 3
     }
-
 }
