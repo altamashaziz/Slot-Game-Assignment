@@ -8,6 +8,8 @@ public class ReelMiddle : MonoBehaviour
     [SerializeField] private int targetLoops = 30;
     [SerializeField] private int slowLoops = 26;
 
+    [SerializeField] private int resultSymbolIndex;
+    public int ResultSymbolIndex => resultSymbolIndex;
     private float moveSpeed;
     private int elapsedLoops;
     private float resultIndex;
@@ -24,7 +26,8 @@ public class ReelMiddle : MonoBehaviour
         onSpinComplete = onComplete;
         elapsedLoops = 0;
         moveSpeed = startSpeed;
-        resultIndex = UnityEngine.Random.Range(0, 4) * 1.5f;
+        resultSymbolIndex = UnityEngine.Random.Range(0, 4);
+        resultIndex = ResultSymbolIndex * 1.5f;
         isSpinning = true;
     }
 
@@ -40,6 +43,7 @@ public class ReelMiddle : MonoBehaviour
 
         if (elapsedLoops >= targetLoops && Mathf.Abs(reel.position.y - resultIndex) < 0.2f)
         {
+            reel.position = new Vector3(position.x, resultIndex + 0.5f, position.z);
             reel.position = new Vector3(position.x, resultIndex, position.z);
             moveSpeed = 0f;
             isSpinning = false;

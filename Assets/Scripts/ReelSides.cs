@@ -7,7 +7,8 @@ public class ReelSides : MonoBehaviour
     [SerializeField] private float startSpeed = 25f;
     [SerializeField] private int targetLoops = 30;
     [SerializeField] private int slowLoops = 26;
-
+    [SerializeField] private int resultSymbolIndex;
+    public int ResultSymbolIndex => resultSymbolIndex;
     private float moveSpeed;
     private int elapsedLoops;
     private float resultIndex;
@@ -24,7 +25,8 @@ public class ReelSides : MonoBehaviour
         onSpinComplete = onComplete;
         elapsedLoops = 0;
         moveSpeed = startSpeed;
-        resultIndex = UnityEngine.Random.Range(0, 4) * 1.5f;
+        resultSymbolIndex = UnityEngine.Random.Range(0, 4);
+        resultIndex = ResultSymbolIndex * 1.5f;
         isSpinning = true;
     }
 

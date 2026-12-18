@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Reflection;
+using System.Runtime.InteropServices.WindowsRuntime;
 using UnityEngine;
 
 public class SlotHandle : MonoBehaviour
@@ -6,17 +8,18 @@ public class SlotHandle : MonoBehaviour
     [SerializeField] private ReelMiddle[] reels;
     [SerializeField] private ReelSides[] sideReels;
 
+    [Header("Currency")]
+    [SerializeField] private CurrencyWallet wallet;
+    [SerializeField] private int spinCost = 10;
+
     [Header("Handle Visuals")]
     [SerializeField] private SpriteRenderer handleRenderer;
     [SerializeField] private Sprite normalSprite;
     [SerializeField] private Sprite bentSprite;
-    [SerializeField] private float bentZAngle = -35f; // Adjust sign (+ or -) for your handle's direction
-    [SerializeField] private float pullDuration = 0.15f;
-    [SerializeField] private float returnDuration = 0.25f;
+    [SerializeField] private float flickHoldDuration = 0.2f;
 
     private int remainingReels;
     private bool canPull = true;
-    private Quaternion restRotation;
     private Coroutine handleAnimRoutine;
 
     private void Awake()
@@ -27,7 +30,8 @@ public class SlotHandle : MonoBehaviour
         if (normalSprite == null && handleRenderer != null)
             normalSprite = handleRenderer.sprite;
 
-        restRotation = transform.localRotation;
+        if (wallet == null)
+            wallet = FindAnyObjectByType<CurrencyWallet>();
     }
 
     private void OnMouseDown()
@@ -45,13 +49,16 @@ public class SlotHandle : MonoBehaviour
 
         if (totalReels == 0) return;
 
+        if (wallet == null || !wallet.TrySpend(spinCost))
+            return;
+
         canPull = false;
         remainingReels = totalReels;
 
         if (handleAnimRoutine != null)
             StopCoroutine(handleAnimRoutine);
 
-        handleAnimRoutine = StartCoroutine(AnimateHandlePull());
+        handleAnimRoutine = StartCoroutine(FlickHandle());
 
         if (reels != null)
         {
@@ -72,47 +79,17 @@ public class SlotHandle : MonoBehaviour
         }
     }
 
-    private IEnumerator AnimateHandlePull()
+    private IEnumerator FlickHandle()
     {
-        Quaternion targetRotation = restRotation * Quaternion.Euler(0f, 0f, bentZAngle);
-
-        // 1. Swap to bent sprite and rotate down
         if (handleRenderer != null && bentSprite != null)
             handleRenderer.sprite = bentSprite;
 
-        float elapsed = 0f;
-        Quaternion startRot = transform.localRotation;
-
-        while (elapsed < pullDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / pullDuration);
-            transform.localRotation = Quaternion.Lerp(startRot, targetRotation, t);
-            yield return null;
-        }
-        transform.localRotation = targetRotation;
-
-        // Brief hold at bottom so the bent pose reads clearly
-        yield return new WaitForSeconds(0.08f);
-
-        // 2. Rotate back to resting position and restore normal sprite
-        elapsed = 0f;
-        startRot = transform.localRotation;
-
-        while (elapsed < returnDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / returnDuration);
-            // Ease-out curve feels more natural than linear
-            float smoothT = 1f - Mathf.Pow(1f - t, 2f);
-            transform.localRotation = Quaternion.Lerp(startRot, restRotation, smoothT);
-            yield return null;
-        }
-
-        transform.localRotation = restRotation;
+        yield return new WaitForSeconds(flickHoldDuration);
 
         if (handleRenderer != null && normalSprite != null)
             handleRenderer.sprite = normalSprite;
+
+        handleAnimRoutine = null;
     }
 
     private void HandleReelFinished()
@@ -122,7 +99,43 @@ public class SlotHandle : MonoBehaviour
         if (remainingReels <= 0)
         {
             remainingReels = 0;
+            CheckWin();
             canPull = true;
         }
     }
+
+    private void CheckWin()
+    {
+        if (reels == null || sideReels == null) return;
+        if (reels.Length < 1 || sideReels.Length < 2) return;
+        if (sideReels[0] == null || reels[0] == null || sideReels[1] == null) return;
+
+        int left = sideReels[0].ResultSymbolIndex;
+        int middle = reels[0].ResultSymbolIndex;
+        int right = sideReels[1].ResultSymbolIndex;
+
+        if (left == middle && middle == right)
+        {
+            int payout = (SlotSymbol)left switch
+            {
+                SlotSymbol.Seven => 100,
+                SlotSymbol.TripleBar => 50,
+                SlotSymbol.Bell => 25,
+                SlotSymbol.Cherry => 10,
+                _ => 0
+            };
+
+            if (payout > 0)
+                wallet?.AddCoins(payout);
+        }
+    }
+
+    public enum SlotSymbol
+    {
+        Seven = 0,
+        Cherry = 1,
+        Bell = 2,
+        TripleBar = 3
+    }
+
 }
