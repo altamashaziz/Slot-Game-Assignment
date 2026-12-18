@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class SlotHandle : MonoBehaviour
@@ -15,8 +16,6 @@ public class SlotHandle : MonoBehaviour
     [SerializeField] private Button bet10Button;
     [SerializeField] private Button bet50Button;
     [SerializeField] private Button bet100Button;
-    [SerializeField] private Color selectedColor = new Color(0.35f, 0.55f, 1f, 1f);
-    [SerializeField] private Color normalColor = Color.white;
 
     [Header("Handle Visuals")]
     [SerializeField] private SpriteRenderer handleRenderer;
@@ -161,17 +160,31 @@ public class SlotHandle : MonoBehaviour
         UpdateBetButton(bet10Button, 10);
         UpdateBetButton(bet50Button, 50);
         UpdateBetButton(bet100Button, 100);
+
+        if (EventSystem.current != null)
+        {
+            Button selectedButton = GetSelectedBetButton();
+            if (selectedButton != null && selectedButton.interactable)
+                EventSystem.current.SetSelectedGameObject(selectedButton.gameObject);
+        }
     }
+
 
     private void UpdateBetButton(Button button, int amount)
     {
         if (button == null) return;
 
-        bool isSelected = spinCost == amount;
-        button.interactable = canPull && !isSelected;
+        bool canAfford = wallet != null && wallet.Coins >= amount;
+        button.interactable = canPull && canAfford;
+    }
 
-        if (button.targetGraphic != null)
-            button.targetGraphic.color = isSelected ? selectedColor : normalColor;
+    private IEnumerator Start()
+    {
+        RefreshBetButtons();
+
+        yield return null;
+
+        RefreshBetButtons();
     }
 
     public enum SlotSymbol
@@ -181,4 +194,27 @@ public class SlotHandle : MonoBehaviour
         Bell = 2,
         TripleBar = 3
     }
+
+    private Button GetSelectedBetButton()
+    {
+        return spinCost switch
+        {
+            100 => bet100Button,
+            50 => bet50Button,
+            _ => bet10Button
+        };
+    }
+
+    private void Update()
+    {
+        if (!canPull || EventSystem.current == null) return;
+
+        if (EventSystem.current.currentSelectedGameObject == null)
+        {
+            Button selectedButton = GetSelectedBetButton();
+            if (selectedButton != null && selectedButton.interactable)
+                EventSystem.current.SetSelectedGameObject(selectedButton.gameObject);
+        }
+    }
+
 }
