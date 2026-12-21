@@ -94,6 +94,8 @@ BuildProfilePlayerSettings:
   androidDefaultWindowHeight: 1080
   androidMinimumWindowWidth: 400
   androidMinimumWindowHeight: 300
+  iosMinimumWindowWidth: 0
+  iosMinimumWindowHeight: 0
   androidFullscreenMode: 1
   androidAutoRotationBehavior: 1
   androidPredictiveBackSupport: 0
@@ -333,6 +335,7 @@ BuildProfilePlayerSettings:
   openGLRequireES32: 0
   m_TemplateCustomTags:
     PRIMARY_DATA_FILES: 
+    PRODUCT_DESCRIPTION: 
     SECONDARY_DATA_FILES: 
   mobileMTRendering:
     Android: 1
@@ -595,7 +598,7 @@ BuildProfilePlayerSettings:
   webGLDebugSymbols: 0
   webGLEmscriptenArgs: 
   webGLModulesDirectory: 
-  webGLTemplate: APPLICATION:Minimal
+  webGLTemplate: APPLICATION:Default
   webGLAnalyzeBuildSize: 0
   webGLUseEmbeddedResources: 0
   webGLCompressionFormat: 2
